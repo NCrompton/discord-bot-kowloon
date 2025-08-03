@@ -10,6 +10,7 @@ import {
 } from 'discord-interactions';
 import { getRandomEmoji, DiscordRequest } from './utils.js';
 import { getShuffledOptions, getResult } from './game.js';
+import { chatCompletion, complete } from './llm.js';
 
 // Create an express app
 const app = express();
@@ -56,6 +57,62 @@ app.post('/interactions', verifyKeyMiddleware(process.env.PUBLIC_KEY), async fun
           ]
         },
       });
+    }
+
+    if (name === 'llm') {
+      // Get user's message from command options
+      const userMessage = data.options?.[0]?.value || 'Hello, how are you?';
+      
+      // Send immediate response with processing message
+      res.send({
+        type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+        data: {
+          flags: InteractionResponseFlags.IS_COMPONENTS_V2,
+          components: [
+            {
+              type: MessageComponentTypes.TEXT_DISPLAY,
+              content: `🤖 Processing your request... ${getRandomEmoji()}`
+            }
+          ]
+        },
+      });
+
+      // Process LLM request asynchronously and edit the message
+      try {
+        const llmResponse = await complete(userMessage);
+        
+        // Edit the original response with the LLM result
+        await DiscordRequest(`webhooks/${process.env.APP_ID}/${req.body.token}/messages/@original`, {
+          method: 'PATCH',
+          body: {
+            flags: InteractionResponseFlags.IS_COMPONENTS_V2,
+            components: [
+              {
+                type: MessageComponentTypes.TEXT_DISPLAY,
+                content: llmResponse
+              }
+            ]
+          }
+        });
+      } catch (error) {
+        console.error('Error processing LLM request:', error);
+        
+        // Edit the message to show error
+        await DiscordRequest(`webhooks/${process.env.APP_ID}/${req.body.token}/messages/@original`, {
+          method: 'PATCH',
+          body: {
+            flags: InteractionResponseFlags.IS_COMPONENTS_V2,
+            components: [
+              {
+                type: MessageComponentTypes.TEXT_DISPLAY,
+                content: `❌ Sorry, there was an error processing your request.`
+              }
+            ]
+          }
+        });
+      }
+      
+      return; // Don't send another response
     }
 
     console.error(`unknown command: ${name}`);

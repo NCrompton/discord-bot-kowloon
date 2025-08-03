@@ -26,6 +26,22 @@ const TEST_COMMAND = {
   contexts: [0, 1, 2],
 };
 
+const LLM_COMMAND = {
+  name: 'llm',
+  description: 'Ask the AI a question',
+  options: [
+    {
+      type: 3,
+      name: 'message',
+      description: 'Your message/question for the AI',
+      required: true,
+    },
+  ],
+  type: 1,
+  integration_types: [0, 1],
+  contexts: [0, 1, 2],
+};
+
 // Command containing options
 const CHALLENGE_COMMAND = {
   name: 'challenge',
@@ -44,6 +60,6 @@ const CHALLENGE_COMMAND = {
   contexts: [0, 2],
 };
 
-const ALL_COMMANDS = [TEST_COMMAND, CHALLENGE_COMMAND];
+const ALL_COMMANDS = [TEST_COMMAND, CHALLENGE_COMMAND, LLM_COMMAND];
 
 InstallGlobalCommands(process.env.APP_ID, ALL_COMMANDS);
